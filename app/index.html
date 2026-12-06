@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A contributor-friendly overview of current project work.">
+    <title>Project Pulse</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="dashboard">
+      <header class="dashboard-header">
+        <div>
+          <p class="eyebrow">Contributor workspace</p>
+          <h1>Project Pulse</h1>
+          <p class="dashboard-intro">A clear view of what is moving, what needs attention, and where contributors can help next.</p>
+        </div>
+      </header>
+
+      <section class="dashboard-summary" aria-label="Project overview">
+        <div class="summary-item">
+          <span class="summary-value" id="project-count">—</span>
+          <span class="summary-label">Projects tracked</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-value" id="active-count">—</span>
+          <span class="summary-label">Active projects</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-value" id="attention-count">—</span>
+          <span class="summary-label">Need attention</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="projects-heading">
+        <div class="page-header">
+          <div>
+            <p class="eyebrow">Current work</p>
+            <h2 id="projects-heading">Projects</h2>
+          </div>
+        </div>
+
+        <div id="loading-state" class="loading-state" role="status" aria-live="polite">
+          <h2>Loading projects</h2>
+          <p>Getting the latest project pulse.</p>
+        </div>
+
+        <div id="error-state" class="error-state" role="alert" hidden>
+          <h2>Projects could not be loaded</h2>
+          <p id="error-message">Please try again when the project data is available.</p>
+        </div>
+
+        <div id="empty-state" class="empty-state" hidden>
+          <h2>No projects yet</h2>
+          <p>There are no projects to show right now.</p>
+        </div>
+
+        <div id="project-list" class="project-list" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const requiredFields = ["name", "owner", "status", "recentActivity", "priority"];
+        const elements = {
+          loading: document.getElementById("loading-state"),
+          error: document.getElementById("error-state"),
+          errorMessage: document.getElementById("error-message"),
+          empty: document.getElementById("empty-state"),
+          list: document.getElementById("project-list"),
+          projectCount: document.getElementById("project-count"),
+          activeCount: document.getElementById("active-count"),
+          attentionCount: document.getElementById("attention-count")
+        };
+
+        function setState(state) {
+          elements.loading.hidden = state !== "loading";
+          elements.error.hidden = state !== "error";
+          elements.empty.hidden = state !== "empty";
+          elements.list.hidden = state !== "ready";
+        }
+
+        function validateProjects(payload) {
+          if (!payload || !Array.isArray(payload.projects)) {
+            throw new Error("Project data must contain a top-level projects array.");
+          }
+
+          return payload.projects.map((project, index) => {
+            if (!project || typeof project !== "object") {
+              throw new Error(`Project ${index + 1} must be an object.`);
+            }
+            for (const field of requiredFields) {
+              if (typeof project[field] !== "string" || project[field].trim() === "") {
+                throw new Error(`Project ${index + 1} is missing a non-empty ${field} string.`);
+              }
+            }
+            return project;
+          });
+        }
+
+        function normalizedClass(value, fallback) {
+          const normalized = value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+          return normalized || fallback;
+        }
+
+        function textElement(tagName, className, text) {
+          const element = document.createElement(tagName);
+          element.className = className;
+          element.textContent = text;
+          return element;
+        }
+
+        function renderProject(project) {
+          const card = document.createElement("article");
+          card.className = "project-card";
+
+          const cardHeader = document.createElement("header");
+          cardHeader.className = "project-card__header";
+          const titleGroup = document.createElement("div");
+          titleGroup.appendChild(textElement("h3", "project-name", project.name));
+          titleGroup.appendChild(textElement("p", "project-owner", project.owner));
+          cardHeader.appendChild(titleGroup);
+
+          const status = textElement("span", `status-badge status--${normalizedClass(project.status, "unknown")}`, project.status);
+          status.dataset.status = project.status;
+          status.setAttribute("aria-label", `Status: ${project.status}`);
+          cardHeader.appendChild(status);
+          card.appendChild(cardHeader);
+
+          if (typeof project.summary === "string" && project.summary.trim()) {
+            card.appendChild(textElement("p", "project-card__body project-summary", project.summary));
+          }
+
+          const footer = document.createElement("footer");
+          footer.className = "project-card__footer";
+          const activity = textElement("p", "recent-activity", "");
+          activity.appendChild(textElement("strong", "", "Recent activity: "));
+          activity.appendChild(document.createTextNode(project.recentActivity));
+          footer.appendChild(activity);
+          const priority = textElement("span", `priority-label priority--${normalizedClass(project.priority, "unknown")}`, `Priority: ${project.priority}`);
+          priority.dataset.priority = project.priority;
+          footer.appendChild(priority);
+          card.appendChild(footer);
+          return card;
+        }
+
+        function renderProjects(projects) {
+          elements.list.replaceChildren(...projects.map(renderProject));
+          elements.projectCount.textContent = String(projects.length);
+          elements.activeCount.textContent = String(projects.filter((project) => {
+            const status = project.status.toLowerCase();
+            return status === "active" || status === "in progress";
+          }).length);
+          elements.attentionCount.textContent = String(projects.filter((project) => {
+            return project.status.toLowerCase() === "blocked" || project.priority.toLowerCase() === "high";
+          }).length);
+          setState(projects.length ? "ready" : "empty");
+        }
+
+        async function loadProjects() {
+          setState("loading");
+          try {
+            const response = await fetch("project-data.json", { headers: { Accept: "application/json" } });
+            if (!response.ok) {
+              throw new Error(`Data request failed with status ${response.status}.`);
+            }
+            renderProjects(validateProjects(await response.json()));
+          } catch (error) {
+            elements.errorMessage.textContent = error instanceof Error
+              ? error.message
+              : "An unexpected error prevented the project data from loading.";
+            setState("error");
+          }
+        }
+
+        loadProjects();
+      })();
+    </script>
+  </body>
+</html>

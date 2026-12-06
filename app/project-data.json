@@ -1,0 +1,44 @@
+{
+  "projects": [
+    {
+      "name": "Contributor onboarding",
+      "owner": "Maya Chen",
+      "status": "In progress",
+      "recentActivity": "Drafted the first-time contributor checklist and opened it for review.",
+      "priority": "High",
+      "summary": "Make the first contribution easier to start by bringing setup, guidance, and support links into one friendly path."
+    },
+    {
+      "name": "Accessibility refresh",
+      "owner": "Jordan Williams",
+      "status": "Active",
+      "recentActivity": "Completed keyboard navigation checks for the project workspace.",
+      "priority": "Medium",
+      "summary": "Improve keyboard, screen reader, and contrast experiences across the most-used contributor surfaces."
+    },
+    {
+      "name": "Release notes hub",
+      "owner": "Priya Nair",
+      "status": "Planned",
+      "recentActivity": "Collected the release note categories and outlined the initial content model.",
+      "priority": "Low",
+      "summary": "Give contributors a predictable place to find what changed and understand the impact of each release."
+    },
+    {
+      "name": "Build reliability",
+      "owner": "Alex Morgan",
+      "status": "Blocked",
+      "recentActivity": "Waiting on CI permissions before the flaky test investigation can continue.",
+      "priority": "High",
+      "summary": "Reduce avoidable feedback-loop delays by making the build pipeline more observable and dependable."
+    },
+    {
+      "name": "Design token migration",
+      "owner": "Sam Rivera",
+      "status": "Completed",
+      "recentActivity": "Finished migrating the shared color and spacing tokens.",
+      "priority": "Low",
+      "summary": "Standardize visual decisions so new contributor-facing work can be consistent by default."
+    }
+  ]
+}
